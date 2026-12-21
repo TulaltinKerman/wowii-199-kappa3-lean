@@ -1,0 +1,57 @@
+base order abdcpqrt   rows tried 168   admissible 14
+star or tree witnesses for excluded single rows 154
+rows (0, 'a') (1, 'bd') (2, 'acp') (3, 'bcr') (4, 'dcr') (5, 'acpq') (6, 'bdcr') (7, 'bdct') (8, 'abdpr') (9, 'bdcrt') (10, 'abdcpr') (11, 'abcprt') (12, 'adcprt') (13, 'bdcpqr')
+pair cases 392 excluded 190
++ required, - forbidden, ? either, X cannot coexist
+ 0 a       +-?----------X
+ 1 bd      -+-++-?----XX-
+ 2 acp     ?-+--+--+-+++-
+ 3 bcr     -+-+?-?+++++-+
+ 4 dcr     -+-?+-?++++-++
+ 5 acpq    --+--+--+-++++
+ 6 bdcr    -?-??-?++++XX+
+ 7 bdct    ---++-+++?++++
+ 8 abdpr   --++++++++?+++
+ 9 bdcrt   ---++-+?+?++++
+10 abdcpr  --++++++?+?+++
+11 abcprt  -X++-+X++++?+X
+12 adcprt  -X+-++X+++++?X
+13 bdcpqr  X--++++++++XX?
+All table entries used in the construction checked.
+Witnesses.tsv matches all exclusions.
+Y abt remote dq masks P=a Q=a R=a X=bt Z=at c=ab
+Z adt remote bq masks P=a Q=a R=a X=dt Y=at c=ad
+c abd remote qt masks P=a Q=a R=a X=bd Y=ab Z=ad
+V = PQRXYZabcdqt edges = 36
+P QRYZacq
+Q PRYZacq
+R PQYZacq
+X YZbcdt
+Y PQRXZabct
+Z PQRXYacdt
+a PQRYZc
+b XYc
+c PQRXYZabd
+d XZc
+q PQR
+t XYZ
+All disconnected-remote claws checked. kappa=3, K1,4-free, no induced six-tree, alpha >= 5
+Hamilton path a P q Q R Z c b Y t X d
+V = PQRXYZabcdqtuv edges = 51
+P QRacquv
+Q PRacquv
+R PQacquv
+X YZbcdtuv
+Y XZbcdtuv
+Z XYbcdtuv
+a PQRcuv
+b XYZcuv
+c PQRXYZabduv
+d XYZcuv
+q PQR
+t XYZ
+u PQRXYZabcdv
+v PQRXYZabcdu
+All claws with disconnected remote set [('c', 'abd'), ('u', 'abd'), ('v', 'abd')]
+kappa=3, K1,4-free, no induced six-tree, alpha >= 5
+Hamilton path a P q Q R u v c X b Y t Z d

@@ -1,0 +1,11 @@
+14 vertices, 63 edges, 9 induced claws
+kappa = 3, no induced K1,4 or six-vertex tree.
+EdgeMisses, ClawMisses and two singleton remote components verified.
+Hamiltonian path: c C1 C2 C3 a D1 d D2 D3 b E1 E2 E3 e
+Uniform pair, shared miss verified.
+14 vertices with b-D1 removed, mixed compatible masks, centered core.
+16 vertices, 80 edges, Dispute realized, no shared miss for x,y.
+Centered core and Hamiltonian path: c C1 C2 C3 a x D1 d D2 D3 y b E1 e E2 E3
+18 vertices, 98 edges, this claw fails Covered.
+Independent quartet c,x,y,z in the core and Hamiltonian path: c C1 C2 C3 a z v x D1 d D2 D3 y b E1 e E2 E3
+Same 18 vertices with claw v-xyz, three singleton remotes, compatible and centered.

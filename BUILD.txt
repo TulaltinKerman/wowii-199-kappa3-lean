@@ -1,0 +1,77 @@
+Lean (version 4.34.1, x86_64-unknown-linux-gnu, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)
+Lake version 5.0.0-src+5045d00 (Lean version 4.34.1)
+
+Baseline SHA-256  e99bf9f3d1d13361681994ff3344e1dbb1d996f6c346e5accf4f37843e4dfcbd
+Project modules (excluding Audit.lean and Client.lean)  225
+Fresh project compilation in stages, with cached, pinned third-party dependencies.
+The independent project build directory was empty at the start.
+The last 14 modules were built in a second directory, using a private copy of those
+outputs after checking that all 211 previously compiled module sources were identical.
+Intermediate AllConflicts ZIP SHA-256  31259af009610294d68ca6a539c2220f5b7460975cdd6fc355922b516c78e084
+ℹ [1220/1391] Built CubeKernel (3.9s)
+✔ [1235/1391] Built CubeReplay (6.9s)
+ℹ [1239/1391] Built CubeTests (3.2s)
+ℹ [1298/1391] Built Resolve3 (315s)
+ℹ [1343/1391] Built Resolve5 (660s)
+ℹ [1344/1391] Built Resolve4 (950s)
+ℹ [1391/1404] Built RivalBarrier (4.0s)
+ℹ [1392/1404] Built RivalClaw (4.1s)
+ℹ [1393/1404] Built BlankClique (3.4s)
+ℹ [1394/1404] Built RivalFringe (3.3s)
+ℹ [1395/1404] Built RivalPath (4.8s)
+ℹ [1396/1404] Built SplitColors (3.5s)
+ℹ [1397/1404] Built SplitExterior (7.9s)
+ℹ [1398/1404] Built SplitSets (7.4s)
+ℹ [1399/1404] Built SplitRegion (4.0s)
+ℹ [1400/1404] Built SplitNegative (7.8s)
+ℹ [1401/1404] Built SplitBridge (9.3s)
+ℹ [1402/1404] Built SplitAssembly (4.8s)
+ℹ [1403/1404] Built ColorsLift (3.4s)
+ℹ [1404/1417] Built StripeEnd (5.0s)
+ℹ [1405/1417] Built StripeWidth (2.8s)
+ℹ [1406/1417] Built StripePath (4.4s)
+ℹ [1407/1417] Built PaleClaw (2.8s)
+ℹ [1408/1417] Built WowGateways (3.5s)
+ℹ [1409/1417] Built SoloChoice (3.5s)
+ℹ [1410/1417] Built ClawProfiles (3.1s)
+ℹ [1411/1417] Built SweepStart (3.6s)
+ℹ [1412/1417] Built SweepContact (3.0s)
+ℹ [1413/1417] Built SweepWidth (3.1s)
+ℹ [1414/1417] Built SweepPath (2.8s)
+ℹ [1415/1417] Built ForceConflict (3.8s)
+ℹ [1416/1417] Built AllConflicts (3.0s)
+✔ [1417/1431] Built ConflictTable (4.7s)
+ℹ [1418/1431] Built ConflictDouble (5.3s)
+ℹ [1419/1431] Built ConflictSingle (9.3s)
+ℹ [1420/1431] Built ConflictBase (6.3s)
+ℹ [1421/1431] Built ConflictMark (4.1s)
+ℹ [1422/1431] Built ConflictLinks (6.5s)
+ℹ [1423/1431] Built ConflictPivot (4.5s)
+ℹ [1424/1431] Built ConflictDeck (3.4s)
+ℹ [1425/1431] Built ConflictRun (8.4s)
+ℹ [1426/1431] Built ConflictGroups (4.2s)
+ℹ [1427/1431] Built ConflictLeft (9.1s)
+ℹ [1428/1431] Built ConflictRight (6.7s)
+ℹ [1429/1431] Built ConflictNarrow (3.8s)
+ℹ [1430/1431] Built WowKappaThree (4.3s)
+The counts below include Lake dependency jobs and replays.
+185 fresh project modules in this stage
+13 fresh project modules in this stage
+13 fresh project modules in this stage
+14 fresh project modules in this stage
+All project modules accounted for by Built lines.
+sh verify.sh
+Build completed successfully (1431 jobs).
+lake env lean -s65536 Audit.lean  exit 0
+Audited declarations  239
+Allowed axioms  propext, Classical.choice, Quot.sound
+Audit.lean output is reproduced in AXIOMS.txt.
+lake env lean -s65536 Client.lean  exit 0
+'Wow199.MathlibBridge.conjecture199_kappaThree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+Warnings from linters are omitted.
+
+Certificate inputs (record count, SHA-256, name)
+11571  750fbc07762fb21567fb2274b6c1867a1be6137a2f133daf65093aec95aab8fe  res3.txt
+54522  77300eb30d6c834eb12bf28ed0804f6922d851e9d1407b2f7be4db5433442f71  res4.txt
+30614  07742f613d214e1c7cb3cb0769d5ae2d1c8cfb9ba5b8588dc569215310308998  res5.txt

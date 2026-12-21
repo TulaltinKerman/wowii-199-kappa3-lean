@@ -1,0 +1,951 @@
+def Wow199.Packets.FiniteGap : Prop :=
+∃ m n e w,
+  Wow199.Packets.Candidate m n e w ∧ ¬Wow199.Packets.HasOrder (Wow199.Packets.pool (Wow199.Packets.seed m n e) w)
+structure Wow199.Packets.Candidate (m n : ℕ) (e : Bool) (w : List (ℕ × ℕ)) : Prop
+number of parameters: 4
+fields:
+  Wow199.Packets.Candidate.left : m ∈ Wow199.K14.masks
+  Wow199.Packets.Candidate.right : n ∈ Wow199.K14.masks
+  Wow199.Packets.Candidate.wide : 3 ≤ Wow199.Splice.leafCount (m ||| n)
+  Wow199.Packets.Candidate.size : 3 ≤ w.length ∧ w.length ≤ 5
+  Wow199.Packets.Candidate.bounded : ∀ z ∈ w, z.1 < 256 ∧ z.2 < 256
+  Wow199.Packets.Candidate.touch : ∀ z ∈ w, (∃ i < 4, z.1.testBit i = true) ∧ ∃ i < 4, z.2.testBit i = true
+  Wow199.Packets.Candidate.exposed : ∃ a b,
+      w.head? = some (a, b) ∧ ∃ x < 4, ∃ y < 4, x ≠ y ∧ a.testBit x = true ∧ b.testBit y = true
+  Wow199.Packets.Candidate.initial : Wow199.Packets.Legal (Wow199.Packets.seed m n e)
+  Wow199.Packets.Candidate.choices : ∀ (ss : List ℕ),
+      Wow199.Packets.Picks w ss → Wow199.Packets.Legal (Wow199.Packets.seed m n e ++ ss)
+constructor:
+  Wow199.Packets.Candidate.mk {m n : ℕ} {e : Bool} {w : List (ℕ × ℕ)} (left : m ∈ Wow199.K14.masks)
+    (right : n ∈ Wow199.K14.masks) (wide : 3 ≤ Wow199.Splice.leafCount (m ||| n)) (size : 3 ≤ w.length ∧ w.length ≤ 5)
+    (bounded : ∀ z ∈ w, z.1 < 256 ∧ z.2 < 256)
+    (touch : ∀ z ∈ w, (∃ i < 4, z.1.testBit i = true) ∧ ∃ i < 4, z.2.testBit i = true)
+    (exposed : ∃ a b, w.head? = some (a, b) ∧ ∃ x < 4, ∃ y < 4, x ≠ y ∧ a.testBit x = true ∧ b.testBit y = true)
+    (initial : Wow199.Packets.Legal (Wow199.Packets.seed m n e))
+    (choices : ∀ (ss : List ℕ), Wow199.Packets.Picks w ss → Wow199.Packets.Legal (Wow199.Packets.seed m n e ++ ss)) :
+    Wow199.Packets.Candidate m n e w
+def Wow199.Packets.HasOrder : List Wow199.Packets.Piece → Prop :=
+fun ps =>
+  ∃ os us,
+    List.Forall₂ (fun a b => b = a ∨ b = Wow199.Packets.flip a) ps os ∧
+      us.Perm os ∧ Wow199.Splice.Chain Wow199.Packets.Joins us
+Wow199.MathlibBridge.hamiltonian_or_finite_gap {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c i j s t : V}
+  (star : Wow199.ZeroBridge.IsStar G.Adj c [i, j, s, t] 4)
+  (one : (SimpleGraph.induce (Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c]) G).Connected) :
+  (∃ u v p, p.IsHamiltonian) ∨ Wow199.Packets.FiniteGap
+'Wow199.Packets.ordered_path' depends on axioms: [propext, Quot.sound]
+'Wow199.Packets.picks_legal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Packets.seed_realized' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Packets.pool_models' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Packets.finite_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.wide_pair_or_finite_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.hamiltonian_or_finite_gap' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Wow199.MathlibBridge.LargeResidue : {V : Type} → SimpleGraph V → V → V → V → V → V → V → V → Prop :=
+fun {V} G c i j s t p r =>
+  (∀ (W : List V),
+      W.Nodup →
+        Wow199.ZeroBridge.Independent G.Adj W →
+          (∀ w ∈ W, Wow199.MathlibBridge.OutsidePair G [i, j, s, t, c] p r w) → W.length ≤ 5) ∧
+    ∃ D ds,
+      Wow199.Splice.MinimumCover G.Adj (Wow199.MathlibBridge.OutsidePair G [i, j, s, t, c] p r) (D :: ds) ∧
+        (∃ x ∈ [i, j, s, t],
+            ∃ y ∈ [i, j, s, t], x ≠ y ∧ Wow199.Splice.AtHead G.Adj x D ∧ Wow199.Splice.AtTail G.Adj y D) ∧
+          2 ≤ ds.length ∧ ds.length ≤ 4
+Wow199.MathlibBridge.wide_pair_small_cover {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c i j s t : V}
+  (star : Wow199.ZeroBridge.IsStar G.Adj c [i, j, s, t] 4)
+  (one : (SimpleGraph.induce (Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c]) G).Connected) {p r : V}
+  (hp : Wow199.MathlibBridge.GatewayToStar G [i, j, s, t, c] p)
+  (hr : Wow199.MathlibBridge.GatewayToStar G [i, j, s, t, c] r) (ne : p ≠ r)
+  (wide :
+    3 ≤
+      Wow199.Splice.leafCount
+        (Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t p |||
+          Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t r))
+  {ps : List (List V)} (cover : Wow199.Splice.Cover G.Adj (Wow199.MathlibBridge.OutsidePair G [i, j, s, t, c] p r) ps)
+  (small : ps.length ≤ 2) : ∃ u v p, p.IsHamiltonian
+Wow199.MathlibBridge.hamiltonian_or_large_residue {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c i j s t : V}
+  (star : Wow199.ZeroBridge.IsStar G.Adj c [i, j, s, t] 4)
+  (one : (SimpleGraph.induce (Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c]) G).Connected) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    (∃ p r,
+        Wow199.MathlibBridge.GatewayToStar G [i, j, s, t, c] p ∧
+          Wow199.MathlibBridge.GatewayToStar G [i, j, s, t, c] r ∧
+            p ≠ r ∧
+              3 ≤
+                Wow199.Splice.leafCount
+                  (Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t p |||
+                    Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t r)) ∧
+      ∀ (p r : V),
+        Wow199.MathlibBridge.GatewayToStar G [i, j, s, t, c] p →
+          Wow199.MathlibBridge.GatewayToStar G [i, j, s, t, c] r →
+            p ≠ r →
+              3 ≤
+                  Wow199.Splice.leafCount
+                    (Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t p |||
+                      Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t r) →
+                Wow199.MathlibBridge.LargeResidue G c i j s t p r
+'Wow199.Splice.wide_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.wide_link' depends on axioms: [propext, Quot.sound]
+'Wow199.Splice.residue_contacts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.residue_first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.wide_start' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.remote_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.wide_from_star' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.forced_gate_row' depends on axioms: [propext, Quot.sound]
+'Wow199.Splice.shared_pairs_impossible' depends on axioms: [propext, Quot.sound]
+'Wow199.Splice.few_negatives_table' depends on axioms: [propext]
+'Wow199.Splice.wide_no_complement' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.wide_independence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.wide_size' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.wide_pair_from_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.wide_pair_small_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.hamiltonian_or_large_residue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.samePair_from_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.wow199_kappaThree_dominatingStars' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Resolution.frameOfCandidate {m n : ℕ} {e : Bool} {w : List Wow199.Resolution.Pair}
+  (c : Wow199.Packets.Candidate m n e w)
+  (bad : ¬Wow199.Packets.HasOrder (Wow199.Packets.pool (Wow199.Packets.seed m n e) w)) :
+  ∃ v, Wow199.Resolution.Frame w.length v
+Wow199.Resolution.partition (bad : Wow199.Packets.FiniteGap) :
+  (∃ v, Wow199.Resolution.Frame 3 v) ∨ (∃ v, Wow199.Resolution.Frame 4 v) ∨ ∃ v, Wow199.Resolution.Frame 5 v
+Wow199.Packets.noFiniteGap : ¬Wow199.Packets.FiniteGap
+Wow199.MathlibBridge.singleRemote_from_graph {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c i j s t : V}
+  (star : Wow199.ZeroBridge.IsStar G.Adj c [i, j, s, t] 4)
+  (one : (SimpleGraph.induce (Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c]) G).Connected) :
+  ∃ u v p, p.IsHamiltonian
+'Wow199.Resolution.step' depends on axioms: [propext, Quot.sound]
+'Wow199.Resolution.Frame.permitted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Resolution.frameOfCandidate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Resolution.partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Resolution.noFrame3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Resolution.noFrame4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Resolution.noFrame5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Packets.noFiniteGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Packets.candidateHasOrder' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.singleRemote_from_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.portedCover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.bestRotate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.largeOrDone' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.localBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.wideGroup_from_graph {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c i j s t : V}
+  (star : Wow199.ZeroBridge.IsStar G.Adj c [i, j, s, t] 4) {q p r : V}
+  (hq : q ∈ Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c])
+  (hp : p ∉ Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c])
+  (hr : r ∉ Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c]) (qp : G.Adj q p) (qr : G.Adj q r) (ne : p ≠ r)
+  (wide :
+    3 ≤
+      Wow199.Splice.leafCount
+        (Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t p |||
+          Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t r)) :
+  ∃ u v p, p.IsHamiltonian
+Wow199.MathlibBridge.hamiltonian_or_local_pairs {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c i j s t : V}
+  (star : Wow199.ZeroBridge.IsStar G.Adj c [i, j, s, t] 4) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    ∀ q ∈ Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c],
+      ∃ a ∈ Wow199.K14.pairMasks,
+        ∀ p ∉ Wow199.MathlibBridge.RemoteToStar G [i, j, s, t, c],
+          G.Adj q p → Wow199.Splice.gatewayMask (Wow199.MathlibBridge.adjBool G) c i j s t p = a
+Wow199.Splice.traceable_of_constant_pair_mask {V : Type} {B : V → V → Bool} [DecidableEq V] (univ : List V)
+  (nd : univ.Nodup) (all : ∀ (x : V), x ∈ univ) (sym : ∀ (x y : V), B x y = B y x) (loop : ∀ (x : V), B x x = false)
+  (free : Wow199.K14.SixTreeFree B) (conn : Wow199.K14.AvoidTwoConnected B) {c i j s t z : V}
+  (star : Wow199.ZeroBridge.IsStar (Wow199.Splice.EdgeOf B) c [i, j, s, t] 4)
+  (rz : Wow199.Splice.StarRemote B [i, j, s, t, c] z) {m : ℕ} (hm : m ∈ Wow199.K14.pairMasks)
+  (constant : ∀ (p : V), Wow199.Splice.StarGateway B [i, j, s, t, c] p → Wow199.Splice.gatewayMask B c i j s t p = m) :
+  ∃ l, Wow199.Splice.VertexPath (Wow199.Splice.EdgeOf B) l ∧ ∀ (x : V), x ∈ l
+structure Wow199.Multi.Opposite {V : Type} (B : V → V → Bool) (c i j s t : V) : Prop
+number of parameters: 7
+fields:
+  Wow199.Multi.Opposite.star : Wow199.ZeroBridge.IsStar (Wow199.Splice.EdgeOf B) c [i, j, s, t] 4
+  Wow199.Multi.Opposite.localPairs : Wow199.Multi.LocalPairs B c i j s t
+  Wow199.Multi.Opposite.colors : ∀ (p : V),
+      Wow199.Splice.StarGateway B [i, j, s, t, c] p → Wow199.Multi.Left B c i j s t p ∨ Wow199.Multi.Left B c s t i j p
+  Wow199.Multi.Opposite.first : ∃ p, Wow199.Splice.StarGateway B [i, j, s, t, c] p ∧ Wow199.Multi.Left B c i j s t p
+  Wow199.Multi.Opposite.second : ∃ p, Wow199.Splice.StarGateway B [i, j, s, t, c] p ∧ Wow199.Multi.Left B c s t i j p
+constructor:
+  Wow199.Multi.Opposite.mk {V : Type} {B : V → V → Bool} {c i j s t : V}
+    (star : Wow199.ZeroBridge.IsStar (Wow199.Splice.EdgeOf B) c [i, j, s, t] 4)
+    (localPairs : Wow199.Multi.LocalPairs B c i j s t)
+    (colors :
+      ∀ (p : V),
+        Wow199.Splice.StarGateway B [i, j, s, t, c] p →
+          Wow199.Multi.Left B c i j s t p ∨ Wow199.Multi.Left B c s t i j p)
+    (first : ∃ p, Wow199.Splice.StarGateway B [i, j, s, t, c] p ∧ Wow199.Multi.Left B c i j s t p)
+    (second : ∃ p, Wow199.Splice.StarGateway B [i, j, s, t, c] p ∧ Wow199.Multi.Left B c s t i j p) :
+    Wow199.Multi.Opposite B c i j s t
+Wow199.MathlibBridge.star_or_complementary {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity)
+  (star : ∃ c l, Wow199.ZeroBridge.IsStar G.Adj c l 4) :
+  (∃ u v p, p.IsHamiltonian) ∨ ∃ c a b d e, Wow199.Multi.Opposite (Wow199.MathlibBridge.adjBool G) c a b d e
+'Wow199.Multi.fromGroup' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.wideGroup_from_graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.hamiltonian_or_local_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.GateSystem.tours' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.PairHost.gateways' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Splice.traceable_of_constant_pair_mask' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.LocalPairs.cross' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.pairReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.path_or_complementary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.star_or_complementary' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.conjecture199_kappaThree_star {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity)
+  (star : ∃ c l, Wow199.ZeroBridge.IsStar G.Adj c l 4) : ∃ u v p, p.IsHamiltonian
+def Wow199.ZeroBridge.IsStar : {V : Type} → (V → V → Prop) → V → List V → ℕ → Prop :=
+fun {V} E c l n => l.length = n ∧ l.Nodup ∧ Wow199.ZeroBridge.Independent E l ∧ ∀ x ∈ l, E c x
+'Wow199.Multi.spliceSides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.Zone.total' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.Zone.groupPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Multi.Zone.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_star' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.boundary_edges {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    (∀ (c : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj c l 4) ∧
+      ∃ W, W.length = 5 ∧ W.Nodup ∧ Wow199.ZeroBridge.Independent G.Adj W ∧ Wow199.MathlibBridge.EdgeMisses G W
+Wow199.MathlibBridge.conjecture199_kappaThree_dominatingEdge {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {x y : V}
+  (xy : G.Adj x y) (dom : ∀ (z : V), G.Adj x z ∨ G.Adj y z) : ∃ u v p, p.IsHamiltonian
+'Wow199.MathlibBridge.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.miss_edge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.boundary_edges' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_dominatingEdge' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Wow199.MathlibBridge.boundary_claws {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    (∀ (c : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj c l 4) ∧
+      ∃ W,
+        W.length = 5 ∧
+          W.Nodup ∧
+            Wow199.ZeroBridge.Independent G.Adj W ∧
+              Wow199.MathlibBridge.EdgeMisses G W ∧ Wow199.MathlibBridge.ClawMisses G W
+Wow199.MathlibBridge.conjecture199_kappaThree_claw {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c a b d : V}
+  (star : Wow199.ZeroBridge.IsStar G.Adj c [a, b, d] 3)
+  (dense : ∀ (z : V), G.Adj c z ∨ Wow199.MathlibBridge.HitsTwo G a b d z) : ∃ u v p, p.IsHamiltonian
+def Wow199.MathlibBridge.ClawMisses : {V : Type} → SimpleGraph V → List V → Prop :=
+fun {V} G W =>
+  ∀ (c a b d : V),
+    Wow199.ZeroBridge.IsStar G.Adj c [a, b, d] 3 → ∃ z ∈ W, ¬G.Adj c z ∧ ¬Wow199.MathlibBridge.HitsTwo G a b d z
+def Wow199.MathlibBridge.HitsTwo : {V : Type} → SimpleGraph V → V → V → V → V → Prop :=
+fun {V} G a b d z => G.Adj a z ∧ G.Adj b z ∨ G.Adj a z ∧ G.Adj d z ∨ G.Adj b z ∧ G.Adj d z
+'Wow199.Claw.chordless' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Claw.tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Claw.light' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.boundary_claws' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_claw' depends on axioms: [propext, Classical.choice, Quot.sound]
+structure Wow199.AvoidClaw.Rules {V : Type} (B : V → V → Bool) (H : V → Prop) : Prop
+number of parameters: 3
+fields:
+  Wow199.AvoidClaw.Rules.sym : ∀ (x y : V), B x y = B y x
+  Wow199.AvoidClaw.Rules.loop : ∀ (x : V), B x x = false
+  Wow199.AvoidClaw.Rules.free : Wow199.K14.SixTreeFree B
+  Wow199.AvoidClaw.Rules.claw : ∀ (x : V) (l : List V), ¬Wow199.ZeroBridge.IsStar (Wow199.Splice.Bedge B) x l 3
+  Wow199.AvoidClaw.Rules.conn : ∀ (x y : V), H x → H y → Wow199.K14.RestrictedReach B H x y
+constructor:
+  Wow199.AvoidClaw.Rules.mk {V : Type} {B : V → V → Bool} {H : V → Prop} (sym : ∀ (x y : V), B x y = B y x)
+    (loop : ∀ (x : V), B x x = false) (free : Wow199.K14.SixTreeFree B)
+    (claw : ∀ (x : V) (l : List V), ¬Wow199.ZeroBridge.IsStar (Wow199.Splice.Bedge B) x l 3)
+    (conn : ∀ (x y : V), H x → H y → Wow199.K14.RestrictedReach B H x y) : Wow199.AvoidClaw.Rules B H
+Wow199.AvoidClaw.Rules.boundaryUnique {V : Type} {B : V → V → Bool} {H : V → Prop} {p : List V} {x y : V}
+  (d : Wow199.AvoidClaw.Rules B H) (ma : Wow199.AvoidClaw.Best B H p) (mx : x ∈ p) (my : y ∈ p)
+  (hx : Wow199.AvoidClaw.Touch B H x) (hy : Wow199.AvoidClaw.Touch B H y) : x = y
+Wow199.MathlibBridge.conjecture199_kappaThree_clawFree {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity)
+  (claw : ∀ (x : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj x l 3) : ∃ u v p, p.IsHamiltonian
+Wow199.MathlibBridge.residual {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) (hk : G.vertexConnectivity = 3)
+  (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    (∀ (c : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj c l 4) ∧
+      (∃ c a b d, Wow199.ZeroBridge.IsStar G.Adj c [a, b, d] 3) ∧
+        ∃ W,
+          W.length = 5 ∧
+            W.Nodup ∧
+              Wow199.ZeroBridge.Independent G.Adj W ∧
+                Wow199.MathlibBridge.EdgeMisses G W ∧ Wow199.MathlibBridge.ClawMisses G W
+'Wow199.AvoidClaw.Rules.noJump' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.AvoidClaw.Rules.jumps' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.AvoidClaw.Rules.blocked' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.AvoidClaw.Rules.position' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.AvoidClaw.Rules.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.AvoidClaw.Rules.boundaryUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.AvoidClaw.allLongest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_clawFree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.residual' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Wow199.MathlibBridge.ExtendedClaw : {V : Type} → SimpleGraph V → V → V → V → V → V → V → Prop :=
+fun {V} G x h u v r s =>
+  Wow199.ZeroBridge.IsStar G.Adj x [h, u, v] 3 ∧
+    [h, u, v, r, s].Nodup ∧ Wow199.ZeroBridge.Independent G.Adj [h, u, v, r, s] ∧ ¬G.Adj x r ∧ ¬G.Adj x s
+def Wow199.MathlibBridge.ClawRemote : {V : Type} → SimpleGraph V → V → V → V → Set V :=
+fun {V} G a b d => {z | (a ≠ z ∧ ¬G.Adj a z) ∧ (b ≠ z ∧ ¬G.Adj b z) ∧ d ≠ z ∧ ¬G.Adj d z}
+structure Wow199.Isle.Frame {V : Type} (B : V → V → Bool) (c a b d r s : V) : Prop
+number of parameters: 8
+fields:
+  Wow199.Isle.Frame.fork : Wow199.Isle.Fork B c a b d
+  Wow199.Isle.Frame.first : Wow199.Isle.Quiet B a b d r
+  Wow199.Isle.Frame.second : Wow199.Isle.Quiet B a b d s
+  Wow199.Isle.Frame.diff : ¬Wow199.Isle.Section B a b d r s
+  Wow199.Isle.Frame.three : ∀ (v : V), Wow199.Isle.Quiet B a b d v → Wow199.Isle.ThreePorts B a b d v
+  Wow199.Isle.Frame.complete : ∀ (p q t : V),
+      Wow199.Isle.Entry B a b d p q → Wow199.Isle.Quiet B a b d t → B p t = true → q ≠ t → B q t = true
+  Wow199.Isle.Frame.cross : ∀ (q t p w : V),
+      ¬Wow199.Isle.Section B a b d q t →
+        Wow199.Isle.Port B a b d q p → Wow199.Isle.Port B a b d t w → B p t = false ∧ Wow199.Isle.MatchLaw B c a b d p w
+  Wow199.Isle.Frame.ordinary : (∀ (q : V), Wow199.Isle.Quiet B a b d q → Wow199.Isle.Regular B a b d q) ∨
+      ∃ p q v,
+        Wow199.Isle.Tail B a b d p q v ∧
+          (∀ (t : V), Wow199.Isle.Quiet B a b d t → ¬Wow199.Isle.Section B a b d q t → Wow199.Isle.Regular B a b d t) ∧
+            ∀ (w t : V),
+              Wow199.Isle.Entry B a b d w t →
+                ¬Wow199.Isle.Section B a b d q t → B p w = true ∧ Wow199.Isle.Sync B c a b d p w
+constructor:
+  Wow199.Isle.Frame.mk {V : Type} {B : V → V → Bool} {c a b d r s : V} (fork : Wow199.Isle.Fork B c a b d)
+    (first : Wow199.Isle.Quiet B a b d r) (second : Wow199.Isle.Quiet B a b d s)
+    (diff : ¬Wow199.Isle.Section B a b d r s)
+    (three : ∀ (v : V), Wow199.Isle.Quiet B a b d v → Wow199.Isle.ThreePorts B a b d v)
+    (complete :
+      ∀ (p q t : V), Wow199.Isle.Entry B a b d p q → Wow199.Isle.Quiet B a b d t → B p t = true → q ≠ t → B q t = true)
+    (cross :
+      ∀ (q t p w : V),
+        ¬Wow199.Isle.Section B a b d q t →
+          Wow199.Isle.Port B a b d q p →
+            Wow199.Isle.Port B a b d t w → B p t = false ∧ Wow199.Isle.MatchLaw B c a b d p w)
+    (ordinary :
+      (∀ (q : V), Wow199.Isle.Quiet B a b d q → Wow199.Isle.Regular B a b d q) ∨
+        ∃ p q v,
+          Wow199.Isle.Tail B a b d p q v ∧
+            (∀ (t : V),
+                Wow199.Isle.Quiet B a b d t → ¬Wow199.Isle.Section B a b d q t → Wow199.Isle.Regular B a b d t) ∧
+              ∀ (w t : V),
+                Wow199.Isle.Entry B a b d w t →
+                  ¬Wow199.Isle.Section B a b d q t → B p w = true ∧ Wow199.Isle.Sync B c a b d p w) :
+    Wow199.Isle.Frame B c a b d r s
+def Wow199.Isle.MatchLaw : {V : Type} → (V → V → Bool) → V → V → V → V → V → V → Prop :=
+fun {V} B c a b d p w =>
+  B p w = true ∧
+      B p c = B w c ∧
+        (Wow199.Isle.Below B a b d p w ∨ Wow199.Isle.Below B a b d w p) ∧
+          (B p c = false → Wow199.Isle.EqualLeaves B a b d p w) ∨
+    B p w = false ∧
+      (B p c ≠ B w c ∧ Wow199.Isle.EqualLeaves B a b d p w ∨
+        B p c = true ∧ B w c = true ∧ Wow199.Isle.Contrary B a b d p w)
+def Wow199.Isle.Regular : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B a b d q =>
+  (∀ (r s : V), Wow199.Isle.Section B a b d q r → Wow199.Isle.Section B a b d q s → r ≠ s → B r s = true) ∧
+    ∀ (p : V), Wow199.Isle.Port B a b d q p → ∀ (r : V), Wow199.Isle.Section B a b d q r → B p r = true
+def Wow199.Isle.Retains : {V : Type} → (V → V → Bool) → V → V → V → (V → Prop) → Prop :=
+fun {V} B a b d K =>
+  (∀ (x : V), ¬Wow199.Isle.Quiet B a b d x → K x) ∧
+    ∀ (x : V), Wow199.Isle.Quiet B a b d x → ∃ y, Wow199.Isle.Section B a b d x y ∧ K y
+def Wow199.Isle.Selection : {V : Type} → (V → V → Bool) → V → V → V → (V → Prop) → Prop :=
+fun {V} B a b d K => Wow199.Isle.Retains B a b d K ∧ ∀ (x y : V), Wow199.Isle.Section B a b d x y → K x → K y → x = y
+def Wow199.MathlibBridge.Traceable : {V : Type} → [DecidableEq V] → SimpleGraph V → Prop :=
+fun {V} [DecidableEq V] G => ∃ u v p, p.IsHamiltonian
+Wow199.Five.Setup.supportedJoin {V : Type} {B : V → V → Bool} {x u v : V} (d : Wow199.Five.Setup B) {h : V}
+  (xh : B x h = true) (xu : B x u = true) (xv : B x v = true) (hu : Wow199.Five.Apart B h u)
+  (hv : Wow199.Five.Apart B h v) (ne : u ≠ v) (su : Wow199.Five.Supports B h u) (sv : Wow199.Five.Supports B h v) :
+  B u v = true
+'Wow199.Five.Setup.supportedJoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Five.Plane.skip {V : Type} {B : V → V → Bool} {H : V → Prop} {p a : List V} {x u : V} (d : Wow199.Five.Plane B H)
+  {b : List V} (maxi : Wow199.AvoidClaw.Best B H p) (many : Wow199.Five.Many B H p) (eq : p = a ++ x :: u :: b)
+  (hx : Wow199.AvoidClaw.Touch B H x) : Wow199.Splice.Chain (Wow199.Splice.Bedge B) (a ++ [u, x])
+'Wow199.Five.Plane.skip' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Five.Plane.shiftSupport {V : Type} {B : V → V → Bool} {H : V → Prop} {p a c : List V} {x u r : V}
+  (d : Wow199.Five.Plane B H) (ma : Wow199.AvoidClaw.Best B H p) (many : Wow199.Five.Many B H p)
+  (eq : p = a ++ x :: u :: r :: c) (hx : Wow199.AvoidClaw.Touch B H x) (h : V) : H h → Wow199.Five.Supports B h r
+'Wow199.Five.Plane.shiftSupport' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Five.Plane.jumps {V : Type} {B : V → V → Bool} {H : V → Prop} {p a m c : List V} {x y u v r t : V}
+  (d : Wow199.Five.Plane B H) (ma : Wow199.AvoidClaw.Best B H p) (many : Wow199.Five.Many B H p)
+  (eq : p = a ++ x :: u :: (r :: m ++ y :: v :: t :: c)) (hx : Wow199.AvoidClaw.Touch B H x)
+  (hy : Wow199.AvoidClaw.Touch B H y) : B u v = false ∧ B r v = false ∧ B u t = false ∧ B r t = false
+'Wow199.Five.Plane.jumps' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Five.Plane.position {V : Type} {B : V → V → Bool} {H : V → Prop} {p a m c : List V} {x y u v r t : V}
+  (d : Wow199.Five.Plane B H) (ma : Wow199.AvoidClaw.Best B H p) (many : Wow199.Five.Many B H p)
+  (eq : p = a ++ x :: u :: (r :: m ++ y :: v :: t :: c)) (hx : Wow199.AvoidClaw.Touch B H x)
+  (hy : Wow199.AvoidClaw.Touch B H y) (xr : B x r = false) (yt : B y t = false) : False
+'Wow199.Five.Plane.position' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Five.Plane.impossible {V : Type} {B : V → V → Bool} {H : V → Prop} {p a m c : List V} {x y : V}
+  (d : Wow199.Five.Plane B H) (ma : Wow199.AvoidClaw.Best B H p) (many : Wow199.Five.Many B H p)
+  (e : p = a ++ x :: (m ++ y :: c)) (hx : Wow199.AvoidClaw.Touch B H x) (hy : Wow199.AvoidClaw.Touch B H y) : False
+'Wow199.Five.Plane.impossible' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Five.allLongest {V : Type} {B : V → V → Bool} {p : List V} (sym : ∀ (x y : V), B x y = B y x)
+  (loop : ∀ (x : V), B x x = false) (conn : Wow199.K14.AvoidTwoConnected B) (free : Wow199.K14.SixTreeFree B)
+  (thin : Wow199.Five.Thin B) (maxi : Wow199.Splice.Longest (Wow199.Splice.Bedge B) p) (z : V) : z ∈ p
+'Wow199.Five.allLongest' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.split {V : Type} {B : V → V → Bool} {a b d c r s : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Fork B c a b d) (u : Wow199.Isle.Quiet B a b d r) (v : Wow199.Isle.Quiet B a b d s)
+  (rs : Wow199.Five.Apart B r s) : Wow199.Isle.Separated B
+'Wow199.Isle.Ground.split' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.neighbors {V : Type} {B : V → V → Bool} {a b d c p q r : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Fork B c a b d) (e : Wow199.Isle.Entry B a b d p q) (sr : Wow199.Isle.Quiet B a b d r)
+  (pr : B p r = true) (ne : q ≠ r) : B q r = true
+'Wow199.Isle.Ground.neighbors' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.coherent {V : Type} {B : V → V → Bool} {a b d c p q r t w : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Fork B c a b d) (e : Wow199.Isle.Tail B a b d p q r) (k : Wow199.Isle.Entry B a b d w t)
+  (h : ¬Wow199.Isle.Section B a b d q t) : B p w = true ∧ Wow199.Isle.Sync B c a b d p w
+'Wow199.Isle.Ground.coherent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.uniqueTail {V : Type} {B : V → V → Bool} {a b d c p q r s t w : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Fork B c a b d) (e : Wow199.Isle.Tail B a b d p q r) (k : Wow199.Isle.Tail B a b d w t s) :
+  Wow199.Isle.Section B a b d q t
+'Wow199.Isle.Ground.uniqueTail' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Duo.law {V : Type} {B : V → V → Bool} {a b d c p q t w : V} (z : Wow199.Isle.Duo B c a b d p q w t) :
+  Wow199.Isle.MatchLaw B c a b d p w
+'Wow199.Isle.Duo.law' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.three {V : Type} {B : V → V → Bool} {a b d c q : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Fork B c a b d) (u : Wow199.Isle.Quiet B a b d q) : Wow199.Isle.ThreePorts B a b d q
+'Wow199.Isle.Ground.three' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.regular {V : Type} {B : V → V → Bool} {a b d c q : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Fork B c a b d) (u : Wow199.Isle.Quiet B a b d q)
+  (h : ∀ (i j k : V), Wow199.Isle.Section B a b d q j → Wow199.Isle.Tail B a b d i j k → False) :
+  Wow199.Isle.Regular B a b d q
+'Wow199.Isle.Ground.regular' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.framing {V : Type} {B : V → V → Bool} {a b d c r s : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Fork B c a b d) (u : Wow199.Isle.Quiet B a b d r) (v : Wow199.Isle.Quiet B a b d s)
+  (diff : ¬Wow199.Isle.Section B a b d r s) : Wow199.Isle.Frame B c a b d r s
+'Wow199.Isle.Ground.framing' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Pivot.farPort {V : Type} {B : V → V → Bool} {a b d c p q r t : V}
+  (l : Wow199.Isle.Pivot B c a b d p q r t) :
+  ∃ w z, Wow199.Isle.Section B a b q t z ∧ Wow199.Isle.Entry B a b q w z ∧ Wow199.Isle.Aligned B p a b q w
+'Wow199.Isle.Pivot.farPort' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Pivot.smaller {V : Type} {B : V → V → Bool} {a b d c p q r t z v x y : V}
+  (l : Wow199.Isle.Pivot B c a b d p q r t) (h : Wow199.Isle.Tail B a b q v x y)
+  (xz : Wow199.Isle.Section B a b q x z) : Wow199.Isle.Section B a b d q z ∧ q ≠ z
+'Wow199.Isle.Pivot.smaller' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.descent {V : Type} {B : V → V → Bool} {a b d c r s : V} {C : List V} (g : Wow199.Isle.Ground B)
+  (n : ℕ) (f : Wow199.Isle.Fork B c a b d) (ur : Wow199.Isle.Quiet B a b d r) (us : Wow199.Isle.Quiet B a b d s)
+  (diff : ¬Wow199.Isle.Section B a b d r s) (cover : Wow199.Isle.Carry B a b d C) (size : C.length ≤ n) :
+  Wow199.Isle.Clean B
+'Wow199.Isle.Ground.descent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.clean {V : Type} {B : V → V → Bool} (g : Wow199.Isle.Ground B) (enum : List V)
+  (all : ∀ (x : V), x ∈ enum) (sep : Wow199.Isle.Separated B) : Wow199.Isle.Clean B
+'Wow199.Isle.Ground.clean' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Duo.crossing {V : Type} {B : V → V → Bool} {a b d c p q t v w : V} (z0 : Wow199.Isle.Duo B c a b d p q w t)
+  (e : Wow199.Isle.Entry B a b d v q) (pv : B p v = false) (sep : ∀ x ∈ [a, b, d], B p x = true → B v x = false) :
+  ∃ i ∈ [a, b, d], B p i = true ∧ B w i = true
+'Wow199.Isle.Duo.crossing' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Duo.bridge {V : Type} {B : V → V → Bool} {a b d c p q t v w : V} {D : V → Prop}
+  (z0 : Wow199.Isle.Duo B c a b d p q w t) (e : Wow199.Isle.Entry B a b d v q) (hp : D p) (hv : D v) (hw : D w)
+  (leaves : ∀ i ∈ [a, b, d], D i) : Wow199.K14.RestrictedReach B D p v
+'Wow199.Isle.Duo.bridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Trim.joined {V : Type} {B : V → V → Bool} {a b d c p q r s v : V} {K : V → Prop} {L : List V}
+  (m : Wow199.Isle.Trim B c a b d r s K L) (e : Wow199.Isle.Entry B a b d p q) (f : Wow199.Isle.Entry B a b d v q)
+  (hp : Wow199.Isle.Live K L p) (hv : Wow199.Isle.Live K L v) : Wow199.K14.RestrictedReach B (Wow199.Isle.Live K L) p v
+'Wow199.Isle.Trim.joined' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Trim.linked {V : Type} {B : V → V → Bool} {a b d c r s x y : V} {K : V → Prop} {L : List V}
+  (m : Wow199.Isle.Trim B c a b d r s K L) (hx : Wow199.Isle.Live K L x) (hy : Wow199.Isle.Live K L y) :
+  Wow199.K14.RestrictedReach B (Wow199.Isle.Live K L) x y
+'Wow199.Isle.Trim.linked' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.robust {V : Type} {B : V → V → Bool} {a b d c r s : V} (g : Wow199.Isle.Ground B)
+  (f : Wow199.Isle.Frame B c a b d r s) (reg : ∀ (v : V), Wow199.Isle.Quiet B a b d v → Wow199.Isle.Regular B a b d v) :
+  Wow199.Isle.Robust B a b d
+'Wow199.Isle.robust' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.select {V : Type} {B : V → V → Bool} (g : Wow199.Isle.Ground B) (a b d : V) :
+  ∃ K, Wow199.Isle.Selection B a b d K
+'Wow199.Isle.Ground.select' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.twin {V : Type} {B : V → V → Bool} {a b d z x y : V} (g : Wow199.Isle.Ground B)
+  (reg : ∀ (v : V), Wow199.Isle.Quiet B a b d v → Wow199.Isle.Regular B a b d v) (h : Wow199.Isle.Section B a b d x y)
+  (xz : B x z = true) (ne : y ≠ z) : B y z = true
+'Wow199.Isle.Ground.twin' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.Isle.Ground.extend {V : Type} {B : V → V → Bool} {a b d : V} {K : V → Prop} (g : Wow199.Isle.Ground B)
+  (reg : ∀ (v : V), Wow199.Isle.Quiet B a b d v → Wow199.Isle.Regular B a b d v) (keep : Wow199.Isle.Retains B a b d K)
+  (tour : Wow199.Isle.Tour B K) (enum : List V) (all : ∀ (x : V), x ∈ enum) : Wow199.Isle.Tour B fun x => True
+'Wow199.Isle.Ground.extend' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.conjecture199_kappaThree_noExtendedClaw {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity)
+  (none : ∀ (x h u v r s : V), ¬Wow199.MathlibBridge.ExtendedClaw G x h u v r s) : ∃ u v p, p.IsHamiltonian
+'Wow199.MathlibBridge.conjecture199_kappaThree_noExtendedClaw' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+Wow199.MathlibBridge.residual_five {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    (∀ (x : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj x l 4) ∧
+      ∃ x h u v r s,
+        Wow199.MathlibBridge.ExtendedClaw G x h u v r s ∧
+          Wow199.MathlibBridge.EdgeMisses G [h, u, v, r, s] ∧ Wow199.MathlibBridge.ClawMisses G [h, u, v, r, s]
+'Wow199.MathlibBridge.residual_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.disconnected_of_frame {V : Type} (G : SimpleGraph V) {c a b d r s : V}
+  (fr : Wow199.Isle.Frame (Wow199.MathlibBridge.adjBool G) c a b d r s) :
+  ¬(SimpleGraph.induce (Wow199.MathlibBridge.ClawRemote G a b d) G).Preconnected
+'Wow199.MathlibBridge.disconnected_of_frame' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.residual_isles {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    (∀ (x : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj x l 4) ∧
+      ∃ c a b d r s,
+        Wow199.MathlibBridge.ExtendedClaw G c a b d r s ∧
+          Wow199.MathlibBridge.EdgeMisses G [a, b, d, r, s] ∧
+            Wow199.MathlibBridge.ClawMisses G [a, b, d, r, s] ∧
+              ¬(SimpleGraph.induce (Wow199.MathlibBridge.ClawRemote G a b d) G).Preconnected ∧
+                Wow199.Isle.Frame (Wow199.MathlibBridge.adjBool G) c a b d r s ∧
+                  ∀ (v : V),
+                    Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d v →
+                      Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d v
+'Wow199.MathlibBridge.residual_isles' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.conjecture199_kappaThree_clawRemote {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity)
+  (remote :
+    ∀ (c a b d : V),
+      Wow199.ZeroBridge.IsStar G.Adj c [a, b, d] 3 →
+        (SimpleGraph.induce (Wow199.MathlibBridge.ClawRemote G a b d) G).Preconnected) :
+  ∃ u v p, p.IsHamiltonian
+'Wow199.MathlibBridge.conjecture199_kappaThree_clawRemote' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.tour_of_induced {V : Type} [DecidableEq V] (G : SimpleGraph V) (K : Set V)
+  (h : Wow199.MathlibBridge.Traceable (SimpleGraph.induce K G)) : Wow199.Isle.Tour (Wow199.MathlibBridge.adjBool G) K
+'Wow199.MathlibBridge.tour_of_induced' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.traceable_of_retained {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (g : Wow199.Isle.Ground (Wow199.MathlibBridge.adjBool G)) {a b d : V}
+  (reg :
+    ∀ (q : V),
+      Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d q →
+        Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d q)
+  (K : Set V) (ret : Wow199.Isle.Retains (Wow199.MathlibBridge.adjBool G) a b d K)
+  (h : Wow199.MathlibBridge.Traceable (SimpleGraph.induce K G)) : Wow199.MathlibBridge.Traceable G
+'Wow199.MathlibBridge.traceable_of_retained' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.connected_of_retained {V : Type} (G : SimpleGraph V)
+  (g : Wow199.Isle.Ground (Wow199.MathlibBridge.adjBool G)) {c a b d r s : V}
+  (fr : Wow199.Isle.Frame (Wow199.MathlibBridge.adjBool G) c a b d r s)
+  (reg :
+    ∀ (q : V),
+      Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d q →
+        Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d q)
+  (K : Set V) (ret : Wow199.Isle.Retains (Wow199.MathlibBridge.adjBool G) a b d K) (L : List V) (n : L.length ≤ 2) :
+  (SimpleGraph.induce {v | v ∈ K ∧ v ∉ L} G).Connected
+'Wow199.MathlibBridge.connected_of_retained' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.residual_compressed {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ u v p, p.IsHamiltonian) ∨
+    (∀ (x : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj x l 4) ∧
+      ∃ c a b d r s,
+        Wow199.MathlibBridge.ExtendedClaw G c a b d r s ∧
+          Wow199.MathlibBridge.EdgeMisses G [a, b, d, r, s] ∧
+            Wow199.MathlibBridge.ClawMisses G [a, b, d, r, s] ∧
+              ¬(SimpleGraph.induce (Wow199.MathlibBridge.ClawRemote G a b d) G).Preconnected ∧
+                Wow199.Isle.Frame (Wow199.MathlibBridge.adjBool G) c a b d r s ∧
+                  (∀ (v : V),
+                      Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d v →
+                        Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d v) ∧
+                    Wow199.Isle.MaskCases (Wow199.MathlibBridge.adjBool G) c a b d ∧
+                      (∃ K, Wow199.Isle.Selection (Wow199.MathlibBridge.adjBool G) a b d K) ∧
+                        ∀ (K : Set V),
+                          Wow199.Isle.Selection (Wow199.MathlibBridge.adjBool G) a b d K →
+                            (∀ (L : List V), L.length ≤ 2 → (SimpleGraph.induce {v | v ∈ K ∧ v ∉ L} G).Connected) ∧
+                              (∀ i ∈ K,
+                                  ∀ j ∈ K,
+                                    i ∈ Wow199.MathlibBridge.ClawRemote G a b d →
+                                      j ∈ Wow199.MathlibBridge.ClawRemote G a b d → ¬G.Adj i j) ∧
+                                ¬Wow199.MathlibBridge.Traceable (SimpleGraph.induce K G)
+'Wow199.MathlibBridge.residual_compressed' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Wow199.Isle.rankTwo : {V : Type} → (V → V → Bool) → V → V → V → V → Bool :=
+fun {V} B a b d p => B p a && B p b || B p b && B p d || B p d && B p a
+def Wow199.Isle.OneMask : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∀ (p q w t : V), Wow199.Isle.Entry B a b d p q → Wow199.Isle.Entry B a b d w t → Wow199.Isle.EqualLeaves B a b d p w
+def Wow199.Isle.OneException : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d =>
+  ∃ q w t,
+    Wow199.Isle.Quiet B a b d q ∧
+      Wow199.Isle.Entry B a b d w t ∧
+        ¬Wow199.Isle.Section B a b d q t ∧
+          ∀ (p i : V),
+            Wow199.Isle.Entry B a b d p i →
+              ¬Wow199.Isle.Section B a b d q i → B p c = true ∧ Wow199.Isle.EqualLeaves B a b d w p
+def Wow199.Isle.Positive : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d => ∀ (p q : V), Wow199.Isle.Entry B a b d p q → B p c = true
+def Wow199.Isle.Ranked : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∀ (p q w t : V),
+    Wow199.Isle.Entry B a b d p q →
+      Wow199.Isle.Entry B a b d w t →
+        Wow199.Isle.rankTwo B a b d p = Wow199.Isle.rankTwo B a b d w → Wow199.Isle.EqualLeaves B a b d p w
+def Wow199.Isle.TwoRanks : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∃ q t,
+    Wow199.Isle.Quiet B a b d q ∧
+      Wow199.Isle.Quiet B a b d t ∧
+        ¬Wow199.Isle.Section B a b d q t ∧
+          (∀ (i : V), Wow199.Isle.Quiet B a b d i → Wow199.Isle.Section B a b d q i ∨ Wow199.Isle.Section B a b d t i) ∧
+            ∀ (p i w j : V),
+              Wow199.Isle.Entry B a b d p i →
+                Wow199.Isle.Entry B a b d w j →
+                  Wow199.Isle.Section B a b d q i →
+                    Wow199.Isle.Section B a b d t j → Wow199.Isle.rankTwo B a b d p ≠ Wow199.Isle.rankTwo B a b d w
+def Wow199.Isle.MaskCases : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d =>
+  Wow199.Isle.OneMask B a b d ∨
+    Wow199.Isle.OneException B c a b d ∨
+      Wow199.Isle.Positive B c a b d ∧ (Wow199.Isle.Ranked B a b d ∨ Wow199.Isle.TwoRanks B a b d)
+'Wow199.Isle.Duo.different' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.System.negative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.System.conflict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.System.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.System.classify' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Wow199.Isle.Gate : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B a b d x => ∃ q, Wow199.Isle.Entry B a b d x q
+def Wow199.Isle.Full : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B a b d x =>
+  ¬Wow199.Isle.Quiet B a b d x ∧ ¬Wow199.Isle.Gate B a b d x ∧ ∀ (p : V), Wow199.Isle.Gate B a b d p → B p x = true
+def Wow199.Isle.Rest : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B a b d x =>
+  ¬Wow199.Isle.Quiet B a b d x ∧ ¬Wow199.Isle.Gate B a b d x ∧ ∃ p, Wow199.Isle.Gate B a b d p ∧ B p x = false
+def Wow199.Isle.Many : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d => ∀ (i j k : V), ∃ t, Wow199.Isle.Quiet B a b d t ∧ i ≠ t ∧ j ≠ t ∧ k ≠ t
+def Wow199.Isle.PairwiseMiss : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∀ (x y : V),
+    Wow199.Isle.Rest B a b d x → Wow199.Isle.Rest B a b d y → B x y = false → Wow199.Isle.PairMiss B a b d x y
+def Wow199.Isle.FourSections : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∀ (i j k : V),
+    ∃ t,
+      Wow199.Isle.Quiet B a b d t ∧
+        ¬Wow199.Isle.Section B a b d i t ∧ ¬Wow199.Isle.Section B a b d j t ∧ ¬Wow199.Isle.Section B a b d k t
+def Wow199.Isle.BrightMask : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d => ∀ (p : V), Wow199.Isle.Gate B a b d p → B p a = true ∧ B p b = true ∧ B p c = true ∧ B p d = false
+def Wow199.Isle.JoinedClass : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d =>
+  Wow199.Isle.Dark B c a b d ∨
+    Wow199.Isle.ThreeSingle B a b d ∨
+      Wow199.Isle.Positive B c a b d ∧
+        Wow199.Isle.OneMask B a b d ∧ (Wow199.Isle.PairwiseMiss B a b d ∨ Wow199.Isle.FourSections B a b d)
+def Wow199.Isle.Dispute : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∃ x y q p w,
+    Wow199.Isle.Rest B a b d x ∧
+      Wow199.Isle.Rest B a b d y ∧
+        Wow199.Five.Apart B x y ∧
+          Wow199.Isle.Entry B a b d p q ∧
+            Wow199.Isle.Entry B a b d w q ∧
+              B p x = true ∧
+                B p y = false ∧
+                  B w x = false ∧
+                    B w y = true ∧
+                      (∀ (u v : V), Wow199.Isle.Entry B a b d u v → q ≠ v → B u x = true ∧ B u y = true) ∧
+                        ¬Wow199.Isle.PairMiss B a b d x y
+def Wow199.Isle.Compatible : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d =>
+  Wow199.Isle.Positive B c a b d ∧ ∃ i ∈ [a, b, d], ∀ (p : V), Wow199.Isle.Gate B a b d p → B p i = false
+def Wow199.Isle.Core : {V : Type} → (V → V → Bool) → V → V → V → V → V → Prop :=
+fun {V} B c a b d x => x ∈ [c, a, b, d] ∨ Wow199.Isle.Rest B a b d x
+def Wow199.Isle.CoreBound : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d =>
+  ∀ (x y z w : V),
+    Wow199.Isle.Core B c a b d x →
+      Wow199.Isle.Core B c a b d y →
+        Wow199.Isle.Core B c a b d z → Wow199.Isle.Core B c a b d w → Wow199.Five.Four B x y z w → False
+def Wow199.Isle.Centered : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d => ∀ (v : V), Wow199.Isle.Rest B a b d v → v = c ∨ B c v = true
+def Wow199.Isle.Covered : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d =>
+  Wow199.Isle.JoinedClass B c a b d ∨
+    Wow199.Isle.Compatible B c a b d ∧ (Wow199.Isle.CoreBound B c a b d ∨ Wow199.Isle.Centered B c a b d)
+structure Wow199.Isle.Pending {V : Type} (B : V → V → Bool) (c a b d : V) : Prop
+number of parameters: 6
+fields:
+  Wow199.Isle.Pending.masks : Wow199.Isle.MaskCases B c a b d
+  Wow199.Isle.Pending.seesCenter : ∃ p, Wow199.Isle.Gate B a b d p ∧ B p c = true
+  Wow199.Isle.Pending.rank : Wow199.Isle.OneMask B a b d →
+      ∀ (p : V), Wow199.Isle.Gate B a b d p → Wow199.Isle.rankTwo B a b d p = true
+  Wow199.Isle.Pending.coreWide : Wow199.Isle.Compatible B c a b d →
+      ¬Wow199.Isle.CoreBound B c a b d ∧ ¬Wow199.Isle.Centered B c a b d
+  Wow199.Isle.Pending.smallConflict : Wow199.Isle.OneMask B a b d →
+      Wow199.Isle.Positive B c a b d → ¬Wow199.Isle.Many B a b d ∧ Wow199.Isle.Dispute B a b d
+constructor:
+  Wow199.Isle.Pending.mk {V : Type} {B : V → V → Bool} {c a b d : V} (masks : Wow199.Isle.MaskCases B c a b d)
+    (seesCenter : ∃ p, Wow199.Isle.Gate B a b d p ∧ B p c = true)
+    (rank : Wow199.Isle.OneMask B a b d → ∀ (p : V), Wow199.Isle.Gate B a b d p → Wow199.Isle.rankTwo B a b d p = true)
+    (coreWide : Wow199.Isle.Compatible B c a b d → ¬Wow199.Isle.CoreBound B c a b d ∧ ¬Wow199.Isle.Centered B c a b d)
+    (smallConflict :
+      Wow199.Isle.OneMask B a b d →
+        Wow199.Isle.Positive B c a b d → ¬Wow199.Isle.Many B a b d ∧ Wow199.Isle.Dispute B a b d) :
+    Wow199.Isle.Pending B c a b d
+Wow199.MathlibBridge.conjecture199_kappaThree_joinedClaw {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c a b d r s : V}
+  (f : Wow199.Isle.Fork (Wow199.MathlibBridge.adjBool G) c a b d)
+  (u : Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d r)
+  (v : Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d s)
+  (diff : ¬Wow199.Isle.Section (Wow199.MathlibBridge.adjBool G) a b d r s)
+  (reg :
+    ∀ (x : V),
+      Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d x →
+        Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d x)
+  (kind : Wow199.Isle.Covered (Wow199.MathlibBridge.adjBool G) c a b d) : ∃ x y p, p.IsHamiltonian
+Wow199.MathlibBridge.residual_joining {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ x y p, p.IsHamiltonian) ∨
+    (∀ (x : V) (l : List V), ¬Wow199.ZeroBridge.IsStar G.Adj x l 4) ∧
+      ∃ c a b d r s,
+        Wow199.MathlibBridge.ExtendedClaw G c a b d r s ∧
+          Wow199.MathlibBridge.EdgeMisses G [a, b, d, r, s] ∧
+            Wow199.MathlibBridge.ClawMisses G [a, b, d, r, s] ∧
+              ¬(SimpleGraph.induce (Wow199.MathlibBridge.ClawRemote G a b d) G).Preconnected ∧
+                Wow199.Isle.Frame (Wow199.MathlibBridge.adjBool G) c a b d r s ∧
+                  (∀ (x : V),
+                      Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d x →
+                        Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d x) ∧
+                    Wow199.Isle.MaskCases (Wow199.MathlibBridge.adjBool G) c a b d ∧
+                      ¬Wow199.Isle.Covered (Wow199.MathlibBridge.adjBool G) c a b d ∧
+                        (∃ K, Wow199.Isle.Selection (Wow199.MathlibBridge.adjBool G) a b d K) ∧
+                          ∀ (K : Set V),
+                            Wow199.Isle.Selection (Wow199.MathlibBridge.adjBool G) a b d K →
+                              (∀ (L : List V), L.length ≤ 2 → (SimpleGraph.induce {v | v ∈ K ∧ v ∉ L} G).Connected) ∧
+                                (∀ i ∈ K,
+                                    ∀ j ∈ K,
+                                      i ∈ Wow199.MathlibBridge.ClawRemote G a b d →
+                                        j ∈ Wow199.MathlibBridge.ClawRemote G a b d → ¬G.Adj i j) ∧
+                                  ¬Wow199.MathlibBridge.Traceable (SimpleGraph.induce K G) ∧
+                                    ∃ C A D E,
+                                      ↑C = c ∧
+                                        ↑A = a ∧
+                                          ↑D = b ∧
+                                            ↑E = d ∧
+                                              Wow199.Isle.Docks (Wow199.MathlibBridge.adjBool (SimpleGraph.induce K G))
+                                                  C A D E ∧
+                                                Wow199.Isle.Pending
+                                                  (Wow199.MathlibBridge.adjBool (SimpleGraph.induce K G)) C A D E
+'Islands.commonMiss' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.prescribed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.virtualContact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.glue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.glueIslands' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Route.slot' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Route.insertPair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Spacious.augment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.padded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Corridor.withSpur' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Corridor.crown' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.corridor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Batches.prescribed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.carryTwo' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.absorb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.largeJoin' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.finish' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.crowned' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.reduceDocks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Negative.width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Negative.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.darkPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.dark_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Narrow.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.single_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.oneChoice' depends on axioms: [propext]
+'Wow199.Isle.Bright.width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.useHubs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.compareFree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.commonDeep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.nearBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.nearHub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.manyPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.brightPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.uniformPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.sharedOfNoDispute' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.withPairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.subPairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.subMany' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.joined_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.centerBound' depends on axioms: [propext, Quot.sound]
+'Wow199.Isle.Docks.corePath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.mixed_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.covered_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.pending' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_joinedClaw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.residual_joining' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Wow199.Isle.Clean : {V : Type} → (V → V → Bool) → Prop :=
+fun {V} B =>
+  ∃ c a b d r s,
+    Wow199.Isle.Frame B c a b d r s ∧ ∀ (v : V), Wow199.Isle.Quiet B a b d v → Wow199.Isle.Regular B a b d v
+def Wow199.Isle.Stuck : {V : Type} → (V → V → Bool) → Prop :=
+fun {V} B =>
+  Wow199.Isle.Ground B ∧
+    Wow199.Isle.Clean B ∧
+      ∀ (c a b d r s : V),
+        Wow199.Isle.Frame B c a b d r s →
+          (∀ (x : V), Wow199.Isle.Quiet B a b d x → Wow199.Isle.Regular B a b d x) →
+            Wow199.Isle.Docks B c a b d ∧ Wow199.Isle.Pending B c a b d ∧ ¬Wow199.Isle.Covered B c a b d
+def Wow199.Isle.Remnant : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G =>
+  ∃ W x dec H f,
+    Function.Injective f ∧
+      (∀ (x y : W), H.Adj x y ↔ G.Adj (f x) (f y)) ∧
+        ¬Wow199.MathlibBridge.Traceable H ∧ Wow199.Isle.Stuck (Wow199.MathlibBridge.adjBool H)
+Wow199.MathlibBridge.residual_all_claws {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ x y p, p.IsHamiltonian) ∨ Wow199.Isle.Remnant G
+'Wow199.Isle.Docks.cleanAgain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.underEveryClaw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.fewer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.descend' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.residual_all_claws' depends on axioms: [propext, Classical.choice, Quot.sound]
+def Wow199.Isle.ConflictAt : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∃ p q r t,
+    Wow199.Isle.Entry B a b d p q ∧
+      Wow199.Isle.Entry B a b d r t ∧
+        ¬Wow199.Isle.Section B a b d q t ∧
+          Wow199.Isle.Solo B a b d p ∧ B r a = false ∧ B r b = true ∧ B r d = true ∧ B p r = false
+def Wow199.Isle.ConflictPair : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d => Wow199.Isle.ConflictAt B a b d ∨ Wow199.Isle.ConflictAt B b d a ∨ Wow199.Isle.ConflictAt B d a b
+def Wow199.Isle.Opposed : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  ∀ (r t : V),
+    Wow199.Isle.Entry B a b d r t → Wow199.Isle.rankTwo B a b d r = true → B r a = false ∧ B r b = true ∧ B r d = true
+def Wow199.Isle.Concentrated : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B a b d t =>
+  (∀ (r s : V), Wow199.Isle.Entry B a b d r s → Wow199.Isle.rankTwo B a b d r = true → s = t) ∧
+    ∃ r w,
+      Wow199.Isle.Entry B a b d r t ∧
+        Wow199.Isle.Entry B a b d w t ∧
+          Wow199.Isle.rankTwo B a b d r = true ∧
+            Wow199.Isle.rankTwo B a b d w = true ∧ ¬Wow199.Isle.EqualLeaves B a b d r w
+def Wow199.Isle.Profile : {V : Type} → (V → V → Bool) → V → V → V → Prop :=
+fun {V} B a b d =>
+  (∀ (p q : V), Wow199.Isle.Entry B a b d p q → Wow199.Isle.rankTwo B a b d p = false → Wow199.Isle.Solo B a b d p) ∧
+    ∃ p q r t,
+      Wow199.Isle.Entry B a b d p q ∧
+        Wow199.Isle.Solo B a b d p ∧
+          Wow199.Isle.Entry B a b d r t ∧
+            Wow199.Isle.rankTwo B a b d r = true ∧
+              q ≠ t ∧ (Wow199.Isle.Opposed B a b d ∨ Wow199.Isle.Concentrated B a b d t)
+def Wow199.Isle.Obstruction : {V : Type} → (V → V → Bool) → V → V → V → V → Prop :=
+fun {V} B c a b d =>
+  Wow199.Isle.Positive B c a b d ∧
+    Wow199.Isle.SpanningMasks B a b d ∧
+      ¬Wow199.Isle.OneMask B a b d ∧
+        (Wow199.Isle.Profile B a b d ∧ Wow199.Isle.ConflictAt B a b d ∨
+          Wow199.Isle.Profile B b d a ∧ Wow199.Isle.ConflictAt B b d a ∨
+            Wow199.Isle.Profile B d a b ∧ Wow199.Isle.ConflictAt B d a b)
+def Wow199.Isle.AllConflicts : {V : Type} → (V → V → Bool) → Prop :=
+fun {V} B => Wow199.Isle.Stuck B ∧ ∀ (c a b d : V), Wow199.Isle.Docks B c a b d → Wow199.Isle.Obstruction B c a b d
+def Wow199.Isle.ConflictRemnant : {V : Type} → SimpleGraph V → Prop :=
+fun {V} G =>
+  ∃ W x dec H f,
+    Function.Injective f ∧
+      (∀ (x y : W), H.Adj x y ↔ G.Adj (f x) (f y)) ∧
+        ¬Wow199.MathlibBridge.Traceable H ∧ Wow199.Isle.AllConflicts (Wow199.MathlibBridge.adjBool H)
+Wow199.MathlibBridge.conjecture199_kappaThree_gateways {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c a b d r s : V}
+  (f : Wow199.Isle.Fork (Wow199.MathlibBridge.adjBool G) c a b d)
+  (u : Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d r)
+  (v : Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d s)
+  (diff : ¬Wow199.Isle.Section (Wow199.MathlibBridge.adjBool G) a b d r s)
+  (reg :
+    ∀ (x : V),
+      Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d x →
+        Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d x)
+  (kind :
+    Wow199.Isle.OneMask (Wow199.MathlibBridge.adjBool G) a b d ∨
+      ¬Wow199.Isle.Positive (Wow199.MathlibBridge.adjBool G) c a b d ∨
+        ¬Wow199.Isle.SpanningMasks (Wow199.MathlibBridge.adjBool G) a b d) :
+  ∃ x y p, p.IsHamiltonian
+Wow199.MathlibBridge.conjecture199_kappaThree_noConflict {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) {c a b d r s : V}
+  (f : Wow199.Isle.Fork (Wow199.MathlibBridge.adjBool G) c a b d)
+  (u : Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d r)
+  (v : Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d s)
+  (diff : ¬Wow199.Isle.Section (Wow199.MathlibBridge.adjBool G) a b d r s)
+  (reg :
+    ∀ (x : V),
+      Wow199.Isle.Quiet (Wow199.MathlibBridge.adjBool G) a b d x →
+        Wow199.Isle.Regular (Wow199.MathlibBridge.adjBool G) a b d x)
+  (kind : ¬Wow199.Isle.ConflictPair (Wow199.MathlibBridge.adjBool G) a b d) : ∃ x y p, p.IsHamiltonian
+Wow199.MathlibBridge.residual_all_conflicts {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  (∃ x y p, p.IsHamiltonian) ∨ Wow199.Isle.ConflictRemnant G
+'Wow199.Isle.Docks.closedBlank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.rivalBarrier' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.rivalC' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.fixedAnchor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.adjacent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.fringeWidth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.fringeReach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Bright.rivalPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.doubleLeafPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.positiveUniform' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.positive_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.noThird' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.singleMixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.bothSides' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.links' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.tailClique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.topSmall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.midSmall' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.visitSide' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.negativeVisit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.SplitPair.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.withNegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.uniformOrNegative' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.colors_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Stripe.endClique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Stripe.endExternal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Stripe.width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Stripe.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.compatiblePath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.thin_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.soloUnique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.profiles' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Sweep.small' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Sweep.dom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Sweep.low' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Sweep.width' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Sweep.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.forcedPair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.Docks.obstructed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.restoreConflict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Isle.conflict_lift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.Groups.openVisit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.openPrefix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Islands.openBridge' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_gateways' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_noConflict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.residual_all_conflicts' depends on axioms: [propext, Classical.choice, Quot.sound]
+Wow199.MathlibBridge.conjecture199_kappaThree {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity) :
+  ∃ x y p, p.IsHamiltonian
+Wow199.MathlibBridge.conjecture199_kappaThree_five {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+  (hk : G.vertexConnectivity = 3) (hTree : G.largestInducedTreeSize ≤ 5) : ∃ x y p, p.IsHamiltonian
+theorem Wow199.MathlibBridge.conjecture199_kappaThree : ∀ {V : Type} [inst : Fintype V] [inst_1 : DecidableEq V]
+  (G : SimpleGraph V),
+  G.vertexConnectivity = 3 → G.largestInducedTreeSize - 2 ≤ G.vertexConnectivity → ∃ x y p, p.IsHamiltonian :=
+fun {V} [Fintype V] [DecidableEq V] G hk hTree =>
+  Or.casesOn (Wow199.MathlibBridge.residual_all_conflicts G hk hTree) (fun h => h) fun h =>
+    Exists.casesOn h fun w h =>
+      Exists.casesOn h fun w_1 h =>
+        Exists.casesOn h fun w_2 h =>
+          Exists.casesOn h fun w_3 h =>
+            Exists.casesOn h fun w_4 h =>
+              And.casesOn h fun left right =>
+                And.casesOn right fun left right =>
+                  And.casesOn right fun bad stuck => False.elim (bad (Wow199.Last.terminalPath stuck))
+'Wow199.Last.Frame8.single' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Frame8.pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Opp.host' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Opp.extraRow' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Opp.collision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Board.mark' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Board.edgeAS' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Board.edgeMD' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Board.noFlBm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Board.Mlocal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Board.Bcontact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Deck.rightT' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Deck.rightOnly' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Room.add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.buildRoom' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Deck.leftPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Deck.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Deck.bigPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Deck.narrowPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.Deck.path' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.profilePath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.Last.terminalPath' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wow199.MathlibBridge.conjecture199_kappaThree_five' depends on axioms: [propext, Classical.choice, Quot.sound]
